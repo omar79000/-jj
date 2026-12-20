@@ -38,3 +38,7 @@ No U-Boot replacement, flash repartitioning, EEPROM/calibration modification, wi
 **Do not install on a production router as a first test.** Use a recoverable spare device with a verified recovery method and a configuration backup.
 
 The CI verifier inspects the unpacked final root filesystem directly (kernel module, PPPoE plugin, wpad binary and Tecsmart files); it does not assume an APK database is shipped in the read-only image.
+
+## Wireless stability backport under evaluation
+
+The branch includes a targeted five-line MT76 NAPI scheduling backport for the exact mt76 source revision used by OpenWrt 25.12.6. CI compiles the patched core module with the matching ramips/mt7620 SDK and overlays that module into both images. This addresses a documented CPU-contention failure mechanism seen on related MT7620A + MT7612E hardware; it is not a promise that all Wi-Fi freezes are fixed. Hardware stress and soak tests remain mandatory. Details and source references are in [ENGINEERING-PLAN.md](ENGINEERING-PLAN.md).
