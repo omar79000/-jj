@@ -66,6 +66,10 @@ jobs:
           test -s files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           sh -n files/usr/sbin/tecsmart-quicksetup-apply
           node --check files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
+          grep -Eiq 'pppoe' files/usr/sbin/tecsmart-quicksetup-apply
+          grep -Eiq 'qs_wds|wds' files/usr/sbin/tecsmart-quicksetup-apply
+          grep -Eiq 'pppoe' files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
+          grep -Eiq 'wds' files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           python3 -m json.tool files/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
           python3 -m json.tool files/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
 
