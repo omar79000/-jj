@@ -116,7 +116,7 @@ jobs:
           PY
           )
           unsquashfs -s -o "${offset}" "${file}"
-          unsquashfs -no-progress -o "${offset}" -d rootfs "${file}"
+          sudo unsquashfs -no-progress -o "${offset}" -d rootfs "${file}"
           test -s rootfs/usr/sbin/tecsmart-quicksetup-apply
           test -s rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json
           test -s rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json
