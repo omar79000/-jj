@@ -210,6 +210,17 @@ jobs:
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
           sed -i 's/PKG_RELEASE:=3/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
+          # The upstream recipe also builds the optional mt76-test CLI unconditionally.
+          # It is not included in this firmware; skip that host utility and build the kernel modules only.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("package/kernel/mt76/Makefile")
+          s = p.read_text()
+          line = "\t$(MAKE) -C $(PKG_BUILD_DIR)/tools\n"
+          if s.count(line) != 1:
+              raise SystemExit("Could not uniquely locate the optional mt76-test tools build line")
+          p.write_text(s.replace(line, ""))
+          PY
           test -f .config
           sed -i '/^CONFIG_ALL_KMODS=y/d; /^CONFIG_ALL_NONSHARED=y/d; /^CONFIG_BUILDBOT=y/d; /^CONFIG_ALL=y/d' .config
           echo 'CONFIG_PACKAGE_kmod-cfg80211=m' >> .config
