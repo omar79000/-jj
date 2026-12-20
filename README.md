@@ -1,28 +1,38 @@
-# Phicomm K2 — OpenWrt Sysupgrade Builder
+# Phicomm K2 — Complete OpenWrt Firmware
 
-Builds official OpenWrt 25.12.6 ImageBuilder sysupgrade images for Phicomm K2 (PSG1218), with the original Tecsmart Quick Setup LuCI files staged into the root filesystem.
+This branch builds integrated OpenWrt 25.12.6 sysupgrade images for Phicomm K2 (PSG1218), including LuCI and the original Tecsmart Quick Setup payload.
 
-## Build outputs
+## Included features
 
-- `layout-v22.4`: older K2 flash layout.
-- `layout-v22.5`: newer K2 flash layout.
+- Tecsmart Quick Setup original payload: AP, PPPoE and WDS are the intended modes.
+- LuCI and rpcd runtime.
+- Explicit PPPoE client packages: `ppp` and `ppp-mod-pppoe`.
+- MT76x2 Wi-Fi driver package required by the upstream K2 profile.
+- Final-image checks for the application, PPPoE runtime and Wi-Fi driver package.
 
-Each GitHub Actions artifact contains a sysupgrade image, SHA-256 checksum, and build information. The workflow enforces the upstream profile image-size limit.
+The original application source is preserved from `omar79000/pot-yy` at commit `96e7938564c87547862da7e4429dd3c69ad055df`. No functional rewrite of the original runtime payload is claimed in this build.
 
-## Included application
+## Two hardware layouts
 
-The original Tecsmart Quick Setup payload is sourced from `omar79000/pot-yy` at commit `96e7938564c87547862da7e4429dd3c69ad055df` and stored under `assets/`. It includes the LuCI view, menu entry, rpcd ACL, and privileged shell backend. The image build adds `luci-base`, `rpcd`, and `rpcd-mod-file` runtime packages.
+OpenWrt defines two distinct flash layouts, so the build produces two separate artifacts:
 
-**Compatibility warning:** the source application was extracted from OpenWrt 25.12.4 on ramips/mt7621. It is being carried into a ramips/mt7620 K2 image without functional rewrites. Static shell syntax and file-presence checks run during CI, but K2 runtime behavior, ACL compatibility, Mesh/WDS operation, and network reconfiguration have not been device-tested. AP/Mesh/WDS actions can rewrite existing wireless/network configuration, disable firewall/DHCP services, and reboot. Test only on a recoverable spare router after backing up settings.
+- `layout-v22.4`: v22.4 or older; firmware partition starts at 0x50000; maximum image size 7872 KiB.
+- `layout-v22.5`: v22.5 or newer; permanent_config occupies 0x50000..0x9ffff and firmware starts at 0xa0000; maximum image size 7552 KiB.
 
-## Run the build
+These are not interchangeable. Confirm the board revision/layout before installing. Both are sysupgrade images, not factory images.
 
-Open **Actions → Build Phicomm K2 Sysupgrade → Run workflow**.
+## Build
 
-## Installation warning
+Open **Actions → Build Phicomm K2 Complete Firmware** and run the workflow, or push a change to this branch. Each artifact contains the sysupgrade image, SHA-256 checksum and build information. Firmware binaries are not committed to Git.
 
-These are **sysupgrade** images for an already-running compatible OpenWrt installation, not factory images. The K2 v22.4 and v22.5 layouts differ. Do not choose a file based only on the model name; confirm the correct layout first. Keep a configuration backup and a recovery method available.
+## Important compatibility and service notes
 
-## Not included / not claimed
+The source application originated in OpenWrt 25.12.4 on ramips/mt7621. It is being carried into OpenWrt 25.12.6 on ramips/mt7620. Static syntax and final-image checks do not establish that its network reconfiguration works correctly on a K2.
 
-No U-Boot replacement, flash repartitioning, wireless-driver modification, switch-driver modification, or proven stability fix is included. Those require separate source-level work and hardware testing. The power adapter must not be changed to 15V unless the exact board input rating explicitly permits it.
+The app's AP/WDS path can rewrite wireless/network configuration, remove WAN sections, and stop firewall/DHCP services. Its PPPoE path writes WAN credentials and assumes a suitable WAN device/topology. PPPoE client packages are now included explicitly.
+
+Firewall/NAT is intentionally retained at this stage: removing it without an alternative would break routed Internet sharing for clients behind a PPPoE-connected K2. Local dnsmasq/odhcpd and core logging will be minimized only after the final AP/PPPoE service design and package dependencies are validated.
+
+No U-Boot replacement, flash repartitioning, EEPROM/calibration modification, wireless-driver replacement, switch-driver replacement, or proven stability fix is included. See [ENGINEERING-PLAN.md](ENGINEERING-PLAN.md) for the design and hardware validation gate.
+
+**Do not install on a production router as a first test.** Use a recoverable spare device with a verified recovery method and a configuration backup.
