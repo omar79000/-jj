@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/build-k2-sysupgrade.yml
       - assets/tecsmart-quicksetup-payload.tar.gz
+      - patches/mt76/**
       - README.md
       - ENGINEERING-PLAN.md
 
@@ -155,5 +156,51 @@ jobs:
             *.manifest
             SHA256SUMS.txt
             BUILD-INFO.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  mt76-backport-check:
+    name: Compile MT76 NAPI backport against OpenWrt 25.12.6 SDK
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SDK build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib gettext git libncurses-dev libssl-dev python3 python3-distutils rsync unzip zlib1g-dev file wget zstd
+
+      - name: Download OpenWrt 25.12.6 SDK
+        run: |
+          set -euo pipefail
+          SDK_FILE="openwrt-sdk-25.12.6-ramips-mt7620_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
+          SDK_URL="https://downloads.openwrt.org/releases/25.12.6/targets/ramips/mt7620/${SDK_FILE}"
+          wget --https-only --tries=3 --timeout=30 "${SDK_URL}" -O sdk.tar.zst
+          mkdir sdk
+          tar --zstd -xf sdk.tar.zst -C sdk --strip-components=1
+
+      - name: Apply and compile the MT76 scheduling patch
+        run: |
+          set -euo pipefail
+          cd sdk
+          grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
+          cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
+          sed -i 's/^PKG_RELEASE:=3$/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
+          test -f .config
+          echo 'CONFIG_PACKAGE_kmod-mt76x2=m' >> .config
+          make defconfig
+          make package/kernel/mt76/compile -j2 V=s
+          pkg=$(find bin/packages -type f -name 'kmod-mt76-core*.apk' -print -quit)
+          test -n "${pkg}"
+          mkdir -p ../mt76-output
+          cp "${pkg}" ../mt76-output/
+          tar -tzf "${pkg}" | grep -E 'mt76\.ko|\.PKGINFO'
+
+      - name: Upload patched MT76 core package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Phicomm-K2-MT76-NAPI-backport-package-25.12.6
+          path: mt76-output/*.apk
           if-no-files-found: error
           retention-days: 30
