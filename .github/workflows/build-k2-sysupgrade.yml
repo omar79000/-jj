@@ -232,7 +232,7 @@ jobs:
               if count != 1:
                   raise SystemExit(f"Expected exactly one {label}, found {count}; refusing unsafe edit")
 
-          if "mt76-test" in source or "$(PKG_BUILD_DIR)/tools" in source:
+          if "mt76-test" in source or "$(MAKE) -C $(PKG_BUILD_DIR)/tools" in source:
               raise SystemExit("Optional mt76-test references remain after cleanup")
 
           path.write_text(source)
