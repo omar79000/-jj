@@ -215,10 +215,13 @@ jobs:
           echo 'CONFIG_PACKAGE_kmod-cfg80211=m' >> .config
           echo 'CONFIG_PACKAGE_kmod-mac80211=m' >> .config
           echo 'CONFIG_PACKAGE_kmod-mt76x2=m' >> .config
+          echo 'CONFIG_PACKAGE_libnl-tiny=m' >> .config
           make defconfig
-          # MT76's configure stamp requires the generated mac80211 backport headers.
+          # Build SDK staging headers required by the MT76 kernel and test-tool targets.
           make package/kernel/mac80211/compile -j2 V=s
           test -s staging_dir/target-mipsel_24kc_musl/usr/include/mac80211-backport/backport/autoconf.h
+          make package/libs/libnl-tiny/compile -j2 V=s
+          test -s staging_dir/target-mipsel_24kc_musl/usr/include/libnl-tiny/unl.h
           make package/kernel/mt76/compile -j2 V=s
           pkg=$(find bin/packages -type f -name 'kmod-mt76-core*.apk' -print -quit)
           test -n "${pkg}"
