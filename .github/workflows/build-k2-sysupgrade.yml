@@ -1,20 +1,21 @@
-name: Build Phicomm K2 Sysupgrade
+name: Build Phicomm K2 Complete Firmware
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - feature/phicomm-k2-sysupgrade-25.12.6
+      - feature/phicomm-k2-complete-firmware
     paths:
       - .github/workflows/build-k2-sysupgrade.yml
       - assets/tecsmart-quicksetup-payload.tar.gz
       - README.md
+      - ENGINEERING-PLAN.md
 
 permissions:
   contents: read
 
 concurrency:
-  group: phicomm-k2-sysupgrade-${{ github.ref }}
+  group: phicomm-k2-complete-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -53,7 +54,7 @@ jobs:
           tar --zstd -xf imagebuilder.tar.zst -C imagebuilder --strip-components=1
           test -f imagebuilder/Makefile
 
-      - name: Install Tecsmart Quick Setup rootfs files
+      - name: Install and validate Tecsmart Quick Setup payload
         run: |
           set -euo pipefail
           mkdir -p files
@@ -68,7 +69,7 @@ jobs:
           python3 -m json.tool files/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
           python3 -m json.tool files/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
 
-      - name: Build sysupgrade image
+      - name: Build complete sysupgrade image
         env:
           PROFILE: ${{ matrix.profile }}
           LABEL: ${{ matrix.label }}
@@ -76,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           cd imagebuilder
-          make image PROFILE="${PROFILE}" PACKAGES="luci-base rpcd rpcd-mod-file" FILES="../files"
+          make image PROFILE="${PROFILE}" PACKAGES="luci-base rpcd rpcd-mod-file ppp ppp-mod-pppoe kmod-mt76x2" FILES="../files"
           mkdir -p ../output
           find bin/targets/ramips/mt7620 -maxdepth 1 -type f -name '*sysupgrade.bin' -exec cp {} ../output/ \;
           test -n "$(find ../output -maxdepth 1 -type f -name '*sysupgrade.bin' -print -quit)"
@@ -92,9 +93,9 @@ jobs:
           mv "${file}" "Phicomm-K2-${LABEL}-OpenWrt-25.12.6-Tecsmart-sysupgrade.bin"
           sha256sum *.bin > SHA256SUMS.txt
           printf 'Image size: %s bytes\nProfile limit: %s bytes\n' "${size}" "${MAX_IMAGE_BYTES}" > BUILD-INFO.txt
-          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded app: Tecsmart Quick Setup (original payload; device behavior not yet tested)\n' "${PROFILE}" >> BUILD-INFO.txt
+          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded: Tecsmart Quick Setup, PPPoE client packages, MT76x2 Wi-Fi driver package\n' "${PROFILE}" >> BUILD-INFO.txt
 
-      - name: Verify Tecsmart files inside final SquashFS image
+      - name: Verify complete root filesystem in final image
         run: |
           set -euo pipefail
           file=$(find . -maxdepth 1 -type f -name '*.bin' -print -quit)
@@ -122,15 +123,19 @@ jobs:
           test -s rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json
           test -s rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           test -x rootfs/usr/sbin/tecsmart-quicksetup-apply
+          test -s rootfs/lib/netifd/proto/ppp.sh
+          test -s rootfs/usr/sbin/pppd
+          grep -q '^P:kmod-mt76x2$' rootfs/usr/lib/apk/db/installed
+          grep -q '^P:ppp-mod-pppoe$' rootfs/usr/lib/apk/db/installed
           node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
           python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
-          echo "Tecsmart backend, LuCI view, menu and ACL verified in final image."
+          echo "Tecsmart payload, PPPoE client runtime, and MT76x2 package verified in final image."
 
       - name: Upload sysupgrade artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Phicomm-K2-${{ matrix.label }}-Tecsmart-sysupgrade-25.12.6
+          name: Phicomm-K2-${{ matrix.label }}-Complete-Tecsmart-25.12.6
           path: |
             *.bin
             SHA256SUMS.txt
