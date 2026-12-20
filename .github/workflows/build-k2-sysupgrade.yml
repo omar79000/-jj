@@ -206,6 +206,10 @@ jobs:
           rm -rf sdk/package/kernel/mt76 sdk/package/kernel/mac80211
           cp -a openwrt-source/package/kernel/mt76 sdk/package/kernel/
           cp -a openwrt-source/package/kernel/mac80211 sdk/package/kernel/
+          # The standalone SDK omits this optional package recipe; restore the matching
+          # OpenWrt 25.12.6 recipe because mt76-test's headers are staged from libnl-tiny.
+          mkdir -p sdk/package/libs
+          cp -a openwrt-source/package/libs/libnl-tiny sdk/package/libs/
           cd sdk
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
