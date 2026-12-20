@@ -220,11 +220,11 @@ jobs:
           source = path.read_text()
 
           edits = [
-              (r"(?ms)^define Package/mt76-test\\n.*?^endef\\n", "mt76-test package declaration"),
-              (r"(?ms)^define Package/mt76-test/install\\n.*?^endef\\n", "mt76-test install recipe"),
-              (r"(?m)^\\$\\(eval \\$\\(call BuildPackage,mt76-test\\)\\)\\n?", "mt76-test registration"),
-              (r"(?m)^\\s*\\$\\(MAKE\\) -C \\$\\(PKG_BUILD_DIR\\)/tools\\n", "optional tools build command"),
-              (r"(?m)^TARGET_CFLAGS \\+= -I\\$\\(STAGING_DIR\\)/usr/include/libnl-tiny\\n", "CLI-only libnl include flag"),
+              (r"(?ms)^define Package/mt76-test\n.*?^endef\n", "mt76-test package declaration"),
+              (r"(?ms)^define Package/mt76-test/install\n.*?^endef\n", "mt76-test install recipe"),
+              (r"(?m)^\$\(eval \$\(call BuildPackage,mt76-test\)\)\n?", "mt76-test registration"),
+              (r"(?m)^\s*\$\(MAKE\) -C \$\(PKG_BUILD_DIR\)/tools\n", "optional tools build command"),
+              (r"(?m)^TARGET_CFLAGS \+= -I\$\(STAGING_DIR\)/usr/include/libnl-tiny\n", "CLI-only libnl include flag"),
           ]
 
           for pattern, label in edits:
