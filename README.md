@@ -36,3 +36,5 @@ Firewall/NAT is intentionally retained at this stage: removing it without an alt
 No U-Boot replacement, flash repartitioning, EEPROM/calibration modification, wireless-driver replacement, switch-driver replacement, or proven stability fix is included. See [ENGINEERING-PLAN.md](ENGINEERING-PLAN.md) for the design and hardware validation gate.
 
 **Do not install on a production router as a first test.** Use a recoverable spare device with a verified recovery method and a configuration backup.
+
+The CI verifier inspects the unpacked final root filesystem directly (kernel module, PPPoE plugin, wpad binary and Tecsmart files); it does not assume an APK database is shipped in the read-only image.
