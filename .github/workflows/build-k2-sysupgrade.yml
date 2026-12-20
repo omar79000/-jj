@@ -210,6 +210,10 @@ jobs:
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
           sed -i 's/PKG_RELEASE:=3/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
+          # This firmware only needs the kernel modules; skip the optional mt76-test CLI build,
+          # which pulls libnl-tiny development headers not shipped in the standalone SDK.
+          sed -i '\|$(MAKE) -C $(PKG_BUILD_DIR)/tools|d' package/kernel/mt76/Makefile
+          ! grep -F '$(MAKE) -C $(PKG_BUILD_DIR)/tools' package/kernel/mt76/Makefile
           # The upstream recipe also builds the optional mt76-test CLI unconditionally.
           # It is not included in this firmware; skip that host utility and build the kernel modules only.
           python3 - <<'PY'
