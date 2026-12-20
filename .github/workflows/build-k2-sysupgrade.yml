@@ -129,9 +129,9 @@ jobs:
           test -x rootfs/usr/sbin/tecsmart-quicksetup-apply
           test -s rootfs/lib/netifd/proto/ppp.sh
           test -s rootfs/usr/sbin/pppd
-          grep -F 'P:kmod-mt76x2' rootfs/usr/lib/apk/db/installed
-          grep -F 'P:ppp-mod-pppoe' rootfs/usr/lib/apk/db/installed
-          grep -F 'P:wpad-basic-mbedtls' rootfs/usr/lib/apk/db/installed
+          find rootfs/lib/modules -type f -name 'mt76x2e.ko*' | grep -q .
+          find rootfs/usr/lib/pppd -type f -name 'rp-pppoe.so' | grep -q .
+          test -x rootfs/usr/sbin/wpad
           node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
           python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
