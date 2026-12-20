@@ -67,7 +67,7 @@ jobs:
           sh -n files/usr/sbin/tecsmart-quicksetup-apply
           node --check files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           grep -Eiq 'pppoe' files/usr/sbin/tecsmart-quicksetup-apply
-          grep -Eiq 'qs_wds|wds' files/usr/sbin/tecsmart-quicksetup-apply
+          grep -Eiq 'wds' files/usr/sbin/tecsmart-quicksetup-apply
           grep -Eiq 'pppoe' files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           grep -Eiq 'wds' files/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           python3 -m json.tool files/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
@@ -97,7 +97,7 @@ jobs:
           mv "${file}" "Phicomm-K2-${LABEL}-OpenWrt-25.12.6-Tecsmart-sysupgrade.bin"
           sha256sum *.bin > SHA256SUMS.txt
           printf 'Image size: %s bytes\nProfile limit: %s bytes\n' "${size}" "${MAX_IMAGE_BYTES}" > BUILD-INFO.txt
-          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded: Tecsmart Quick Setup, PPPoE client packages, MT76x2 Wi-Fi driver package\n' "${PROFILE}" >> BUILD-INFO.txt
+          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded: Tecsmart Quick Setup, PPPoE client, WPA-PSK/WDS stack, MT76x2 Wi-Fi driver package\n' "${PROFILE}" >> BUILD-INFO.txt
 
       - name: Verify complete root filesystem in final image
         run: |
@@ -129,45 +129,13 @@ jobs:
           test -x rootfs/usr/sbin/tecsmart-quicksetup-apply
           test -s rootfs/lib/netifd/proto/ppp.sh
           test -s rootfs/usr/sbin/pppd
-          grep -q '^P:kmod-mt76x2$' rootfs/usr/lib/apk/db/installed
-          grep -q '^P:ppp-mod-pppoe
+          grep -F 'P:kmod-mt76x2' rootfs/usr/lib/apk/db/installed
+          grep -F 'P:ppp-mod-pppoe' rootfs/usr/lib/apk/db/installed
+          grep -F 'P:wpad-basic-mbedtls' rootfs/usr/lib/apk/db/installed
           node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
           python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
           echo "Tecsmart payload, PPPoE client runtime, WPA-PSK/WDS-capable wpad package, and MT76x2 package verified in final image."
-
-      - name: Upload sysupgrade artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Phicomm-K2-${{ matrix.label }}-Complete-Tecsmart-25.12.6
-          path: |
-            *.bin
-            SHA256SUMS.txt
-            BUILD-INFO.txt
-          if-no-files-found: error
-          retention-days: 30
- rootfs/usr/lib/apk/db/installed
-          grep -q '^P:wpad-basic-mbedtls
-          node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
-          python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
-          python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
-          echo "Tecsmart payload, PPPoE client runtime, and MT76x2 package verified in final image."
-
-      - name: Upload sysupgrade artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Phicomm-K2-${{ matrix.label }}-Complete-Tecsmart-25.12.6
-          path: |
-            *.bin
-            SHA256SUMS.txt
-            BUILD-INFO.txt
-          if-no-files-found: error
-          retention-days: 30
- rootfs/usr/lib/apk/db/installed
-          node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
-          python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
-          python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
-          echo "Tecsmart payload, PPPoE client runtime, and MT76x2 package verified in final image."
 
       - name: Upload sysupgrade artifact
         uses: actions/upload-artifact@v4
