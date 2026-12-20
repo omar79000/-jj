@@ -199,6 +199,9 @@ jobs:
       - name: Apply and compile the MT76 scheduling patch
         run: |
           set -euo pipefail
+          git clone --depth 1 --branch v25.12.6 https://github.com/openwrt/openwrt.git openwrt-source
+          mkdir -p sdk/package/kernel
+          cp -a openwrt-source/package/kernel/mt76 sdk/package/kernel/
           cd sdk
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
