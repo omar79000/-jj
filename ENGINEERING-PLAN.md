@@ -61,3 +61,11 @@ When a recoverable K2 is available, test both the board layout and the resulting
 8. Reboot cycles, memory use, thermal behavior and long-duration wireless stability.
 
 Until these checks pass, CI success means only that the image was built and its selected files/packages were verified; it is not a device test.
+
+## MT76 stability investigation — concrete backport candidate
+
+OpenWrt 25.12.6 uses mt76 source commit `39c960c3ada558b4c2e7915772483d3731573d09`. That exact source has the threaded RX NAPI initialization path but does not contain the later `sched_set_fifo_low()` adjustment.
+
+A proposed upstream mt76 change (#1164, commit `65d0f1d`) raises the threaded NAPI worker to low-priority SCHED_FIFO. OpenWrt issue #8984 documents a closely related MT7620A + MT7612E failure chain under CPU contention: delayed RX NAPI, ring pressure, DMA stalls, MCU timeout and hardware restart. A report on MT7620A found higher upload throughput with the scheduling adjustment, but did not prove that it eliminates every restart. Separate reports identify TXQ memory pressure as another possible cause.
+
+This branch now carries the five-line upstream backport candidate at `patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch`. CI is being extended to compile it against the exact 25.12.6 SDK, then overlay the resulting `mt76.ko` into both K2 layout images. The patch is a targeted candidate, not a guarantee; actual K2 load, memory-pressure, 2.4/5 GHz and long-duration tests are still required. Do not add blind TXQ memory tuning or driver reload loops as a substitute.
