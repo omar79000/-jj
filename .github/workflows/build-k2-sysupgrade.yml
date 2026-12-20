@@ -145,6 +145,7 @@ jobs:
           name: Phicomm-K2-${{ matrix.label }}-Complete-Tecsmart-25.12.6
           path: |
             *.bin
+            *.manifest
             SHA256SUMS.txt
             BUILD-INFO.txt
           if-no-files-found: error
