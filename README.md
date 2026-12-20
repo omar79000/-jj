@@ -42,3 +42,5 @@ The CI verifier inspects the unpacked final root filesystem directly (kernel mod
 ## Wireless stability backport under evaluation
 
 The branch includes a targeted five-line MT76 NAPI scheduling backport for the exact mt76 source revision used by OpenWrt 25.12.6. CI compiles the patched core module with the matching ramips/mt7620 SDK and overlays that module into both images. This addresses a documented CPU-contention failure mechanism seen on related MT7620A + MT7612E hardware; it is not a promise that all Wi-Fi freezes are fixed. Hardware stress and soak tests remain mandatory. Details and source references are in [ENGINEERING-PLAN.md](ENGINEERING-PLAN.md).
+
+The MT76 patch job restores the exact OpenWrt `package/kernel/mt76` recipe from the `v25.12.6` source tag into the stripped SDK before compiling the matching kernel module.
