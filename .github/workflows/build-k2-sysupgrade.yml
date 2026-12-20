@@ -214,16 +214,36 @@ jobs:
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
           sed -i 's/PKG_RELEASE:=3/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
-          # The optional mt76-test host CLI is not part of this firmware.
-          # Remove exactly its build recipe once; fail clearly if the upstream recipe changes.
+          # The optional mt76-test CLI is not required by this router firmware.
+          # Remove its package declaration, install rule and registration together;
+          # otherwise OpenWrt still tries to package a binary we intentionally do not build.
           python3 - <<'PY'
           from pathlib import Path
           p = Path("package/kernel/mt76/Makefile")
           s = p.read_text()
-          line = "\t$(MAKE) -C $(PKG_BUILD_DIR)/tools\n"
-          if s.count(line) != 1:
-              raise SystemExit("Expected exactly one optional mt76-test tools build line")
-          p.write_text(s.replace(line, ""))
+          blocks = [
+              """define Package/mt76-test
+            SECTION:=devel
+            CATEGORY:=Development
+            TITLE:=mt76 testmode CLI
+            DEPENDS:=kmod-mt76-core +libnl-tiny
+          endef
+          """,
+              """define Package/mt76-test/install
+            mkdir -p $(1)/usr/sbin
+            $(INSTALL_BIN) $(PKG_BUILD_DIR)/tools/mt76-test $(1)/usr/sbin
+          endef
+          """
+          ]
+          for block in blocks:
+              if s.count(block) != 1:
+                  raise SystemExit("Expected exactly one mt76-test package block; refusing unsafe edit")
+              s = s.replace(block, "")
+          registration = "$(eval $(call BuildPackage,mt76-test))"
+          if s.count(registration) != 1:
+              raise SystemExit("Expected exactly one mt76-test package registration")
+          s = s.replace(registration, "")
+          p.write_text(s)
           PY
           test -f .config
           sed -i '/^CONFIG_ALL_KMODS=y/d; /^CONFIG_ALL_NONSHARED=y/d; /^CONFIG_BUILDBOT=y/d; /^CONFIG_ALL=y/d' .config
