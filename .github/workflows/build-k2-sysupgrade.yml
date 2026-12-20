@@ -1,0 +1,79 @@
+name: Build Phicomm K2 Sysupgrade
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/phicomm-k2-sysupgrade-25.12.6
+    paths:
+      - .github/workflows/build-k2-sysupgrade.yml
+      - README.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phicomm-k2-sysupgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.profile }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: phicomm_k2-v22.4
+            label: layout-v22.4
+          - profile: phicomm_k2-v22.5
+            label: layout-v22.5
+
+    steps:
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget zstd build-essential
+
+      - name: Download OpenWrt ImageBuilder
+        env:
+          VERSION: '25.12.6'
+        run: |
+          set -euo pipefail
+          FILE="openwrt-imagebuilder-${VERSION}-ramips-mt7620.Linux-x86_64.tar.zst"
+          URL="https://downloads.openwrt.org/releases/${VERSION}/targets/ramips/mt7620/${FILE}"
+          wget --https-only --tries=3 --timeout=30 "${URL}" -O imagebuilder.tar.zst
+          mkdir imagebuilder
+          tar --zstd -xf imagebuilder.tar.zst -C imagebuilder --strip-components=1
+          test -f imagebuilder/Makefile
+
+      - name: Build sysupgrade image
+        env:
+          PROFILE: ${{ matrix.profile }}
+          LABEL: ${{ matrix.label }}
+        run: |
+          set -euo pipefail
+          cd imagebuilder
+          make image PROFILE="${PROFILE}"
+          mkdir -p ../output
+          find bin/targets/ramips/mt7620 -maxdepth 1 -type f -name '*sysupgrade.bin' -exec cp {} ../output/ \;
+          test -n "$(find ../output -maxdepth 1 -type f -name '*sysupgrade.bin' -print -quit)"
+          cd ..
+          count=$(find output -maxdepth 1 -type f -name '*sysupgrade.bin' | wc -l)
+          test "${count}" -eq 1
+          file=$(find output -maxdepth 1 -type f -name '*sysupgrade.bin' -print -quit)
+          mv "${file}" "Phicomm-K2-${LABEL}-OpenWrt-25.12.6-sysupgrade.bin"
+          sha256sum *.bin > SHA256SUMS.txt
+          stat -c 'File size: %s bytes' *.bin > BUILD-INFO.txt
+          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\n' "${PROFILE}" >> BUILD-INFO.txt
+
+      - name: Upload sysupgrade artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Phicomm-K2-${{ matrix.label }}-sysupgrade-25.12.6
+          path: |
+            *.bin
+            SHA256SUMS.txt
+            BUILD-INFO.txt
+          if-no-files-found: error
+          retention-days: 30
