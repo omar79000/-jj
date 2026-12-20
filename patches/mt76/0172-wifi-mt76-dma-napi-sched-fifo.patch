@@ -15,7 +15,7 @@ Related OpenWrt report: https://github.com/openwrt/openwrt/issues/8984
 
 --- a/dma.c
 +++ b/dma.c
-@@ -3,6 +3,7 @@
+@@ -3,4 +3,5 @@
   * Copyright (C) 2016 Felix Fietkau <nbd@nbd.name>
   */
  
