@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   build:
+    needs: mt76-backport-check
     name: Build ${{ matrix.profile }}
     runs-on: ubuntu-24.04
     strategy:
@@ -54,6 +55,21 @@ jobs:
           mkdir imagebuilder
           tar --zstd -xf imagebuilder.tar.zst -C imagebuilder --strip-components=1
           test -f imagebuilder/Makefile
+
+      - name: Download patched MT76 core package
+        uses: actions/download-artifact@v4
+        with:
+          name: Phicomm-K2-MT76-NAPI-backport-package-25.12.6
+          path: mt76-output
+
+      - name: Overlay patched MT76 core module
+        run: |
+          set -euo pipefail
+          pkg=$(find mt76-output -type f -name 'kmod-mt76-core*.apk' -print -quit)
+          test -n "${pkg}"
+          mkdir -p files
+          tar -xOf "${pkg}" data.tar.gz | tar -xz -C files
+          find files/lib/modules -type f -name 'mt76.ko*' -print -quit | grep -q .
 
       - name: Install and validate Tecsmart Quick Setup payload
         run: |
@@ -102,7 +118,7 @@ jobs:
           mv "${manifest}" .
           sha256sum *.bin > SHA256SUMS.txt
           printf 'Image size: %s bytes\nProfile limit: %s bytes\n' "${size}" "${MAX_IMAGE_BYTES}" > BUILD-INFO.txt
-          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded: Tecsmart Quick Setup, PPPoE client, WPA-PSK/WDS stack, MT76x2 Wi-Fi driver package\n' "${PROFILE}" >> BUILD-INFO.txt
+          printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded: Tecsmart Quick Setup, PPPoE client, WPA-PSK/WDS stack, MT76x2 driver with MT76 NAPI scheduling backport\n' "${PROFILE}" >> BUILD-INFO.txt
 
       - name: Verify complete root filesystem in final image
         run: |
@@ -186,7 +202,7 @@ jobs:
           cd sdk
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
-          sed -i 's/^PKG_RELEASE:=3$/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
+          sed -i 's/PKG_RELEASE:=3/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
           test -f .config
           echo 'CONFIG_PACKAGE_kmod-mt76x2=m' >> .config
           make defconfig
@@ -195,7 +211,7 @@ jobs:
           test -n "${pkg}"
           mkdir -p ../mt76-output
           cp "${pkg}" ../mt76-output/
-          tar -tzf "${pkg}" | grep -E 'mt76\.ko|\.PKGINFO'
+          tar -xOf "${pkg}" data.tar.gz | tar -tzf - | grep -E 'mt76\.ko'
 
       - name: Upload patched MT76 core package
         uses: actions/upload-artifact@v4
