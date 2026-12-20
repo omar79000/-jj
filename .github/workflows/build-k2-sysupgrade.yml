@@ -95,6 +95,9 @@ jobs:
             exit 1
           fi
           mv "${file}" "Phicomm-K2-${LABEL}-OpenWrt-25.12.6-Tecsmart-sysupgrade.bin"
+          manifest=$(find output -maxdepth 1 -type f -name "*.manifest" -print -quit)
+          test -n "${manifest}"
+          mv "${manifest}" .
           sha256sum *.bin > SHA256SUMS.txt
           printf 'Image size: %s bytes\nProfile limit: %s bytes\n' "${size}" "${MAX_IMAGE_BYTES}" > BUILD-INFO.txt
           printf 'Device: Phicomm K2 (PSG1218)\nProfile: %s\nOpenWrt: 25.12.6\nImage type: sysupgrade\nIncluded: Tecsmart Quick Setup, PPPoE client, WPA-PSK/WDS stack, MT76x2 Wi-Fi driver package\n' "${PROFILE}" >> BUILD-INFO.txt
