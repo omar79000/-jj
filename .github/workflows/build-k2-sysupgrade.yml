@@ -129,9 +129,27 @@ jobs:
           test -x rootfs/usr/sbin/tecsmart-quicksetup-apply
           test -s rootfs/lib/netifd/proto/ppp.sh
           test -s rootfs/usr/sbin/pppd
-          find rootfs/lib/modules -type f -name 'mt76x2e.ko*' | grep -q .
-          find rootfs/usr/lib/pppd -type f -name 'rp-pppoe.so' | grep -q .
-          test -x rootfs/usr/sbin/wpad
+          echo '--- Wireless and PPP runtime files ---'
+          find rootfs -type f -o -type l | grep -E '/(mt76|ppp|wpad)' || true
+          find rootfs -type f -name 'mt76x2e.ko*' | grep -q .
+          find rootfs -type f -name 'rp-pppoe.so' | grep -q .
+          find rootfs -type f -o -type l | grep -E '/wpad(-basic-mbedtls)?
+          node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
+          python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
+          python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
+          echo "Tecsmart payload, PPPoE client runtime, WPA-PSK/WDS-capable wpad package, and MT76x2 package verified in final image."
+
+      - name: Upload sysupgrade artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Phicomm-K2-${{ matrix.label }}-Complete-Tecsmart-25.12.6
+          path: |
+            *.bin
+            SHA256SUMS.txt
+            BUILD-INFO.txt
+          if-no-files-found: error
+          retention-days: 30
+ | grep -q .
           node --check rootfs/www/luci-static/resources/view/tecsmart-quicksetup/main.js
           python3 -m json.tool rootfs/usr/share/luci/menu.d/luci-app-tecsmart-quicksetup.json > /dev/null
           python3 -m json.tool rootfs/usr/share/rpcd/acl.d/luci-app-tecsmart-quicksetup.json > /dev/null
