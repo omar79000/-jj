@@ -11,11 +11,17 @@ Related OpenWrt report: https://github.com/openwrt/openwrt/issues/8984
 
 ---
  dma.c | 5 +++++
- 1 file changed, 5 insertions(+)
+ 1 file changed, 6 insertions(+)
 
 --- a/dma.c
 +++ b/dma.c
-@@ -1128,6 +1128,11 @@ mt76_dma_rx_queue_init(struct mt76_dev *dev, enum mt76_rxq_id qid,
+@@ -3,6 +3,7 @@
+  * Copyright (C) 2016 Felix Fietkau <nbd@nbd.name>
+  */
+ 
++#include <linux/sched.h>
+ #include <linux/dma-mapping.h>
+@@ -1128,6 +1129,11 @@ mt76_dma_rx_queue_init(struct mt76_dev *dev, enum mt76_rxq_id qid,
  		       int (*poll)(struct napi_struct *napi, int budget))
  {
  	netif_napi_add(dev->napi_dev, &dev->napi[qid], poll);
