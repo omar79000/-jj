@@ -1,4 +1,5 @@
 name: Build Phicomm K2 Complete Firmware
+# Revalidate MT76 backport after correcting its unified diff headers.
 
 on:
   workflow_dispatch:
