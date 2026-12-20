@@ -195,6 +195,7 @@ jobs:
           wget --https-only --tries=3 --timeout=30 "${SDK_URL}" -O sdk.tar.zst
           mkdir sdk
           tar --zstd -xf sdk.tar.zst -C sdk --strip-components=1
+          wget --https-only --tries=3 --timeout=30 https://downloads.openwrt.org/releases/25.12.6/targets/ramips/mt7620/config.buildinfo -O sdk/.config
 
       - name: Apply and compile the MT76 scheduling patch
         run: |
