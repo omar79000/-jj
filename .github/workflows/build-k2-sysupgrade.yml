@@ -208,7 +208,7 @@ jobs:
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
           sed -i 's/PKG_RELEASE:=3/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
           test -f .config
-          sed -i '/^CONFIG_ALL_KMODS=y/d; /^CONFIG_ALL_NONSHARED=y/d' .config
+          sed -i '/^CONFIG_ALL_KMODS=y/d; /^CONFIG_ALL_NONSHARED=y/d; /^CONFIG_BUILDBOT=y/d; /^CONFIG_ALL=y/d' .config
           echo 'CONFIG_PACKAGE_kmod-mt76x2=m' >> .config
           make defconfig
           make package/kernel/mt76/compile -j2 V=s
