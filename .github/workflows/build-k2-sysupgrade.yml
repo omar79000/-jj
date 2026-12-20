@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: phicomm-k2-complete-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -210,19 +210,15 @@ jobs:
           grep -F 'PKG_SOURCE_VERSION:=39c960c3ada558b4c2e7915772483d3731573d09' package/kernel/mt76/Makefile
           cp ../patches/mt76/0172-wifi-mt76-dma-napi-sched-fifo.patch package/kernel/mt76/patches/0172-wifi-mt76-dma-napi-sched-fifo.patch
           sed -i 's/PKG_RELEASE:=3/PKG_RELEASE:=4/' package/kernel/mt76/Makefile
-          # This firmware only needs the kernel modules; skip the optional mt76-test CLI build,
-          # which pulls libnl-tiny development headers not shipped in the standalone SDK.
-          sed -i '\|$(MAKE) -C $(PKG_BUILD_DIR)/tools|d' package/kernel/mt76/Makefile
-          ! grep -F '$(MAKE) -C $(PKG_BUILD_DIR)/tools' package/kernel/mt76/Makefile
-          # The upstream recipe also builds the optional mt76-test CLI unconditionally.
-          # It is not included in this firmware; skip that host utility and build the kernel modules only.
+          # The optional mt76-test host CLI is not part of this firmware.
+          # Remove exactly its build recipe once; fail clearly if the upstream recipe changes.
           python3 - <<'PY'
           from pathlib import Path
           p = Path("package/kernel/mt76/Makefile")
           s = p.read_text()
           line = "\t$(MAKE) -C $(PKG_BUILD_DIR)/tools\n"
           if s.count(line) != 1:
-              raise SystemExit("Could not uniquely locate the optional mt76-test tools build line")
+              raise SystemExit("Expected exactly one optional mt76-test tools build line")
           p.write_text(s.replace(line, ""))
           PY
           test -f .config
