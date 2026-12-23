@@ -248,7 +248,7 @@ jobs:
           make package/kernel/mac80211/compile -j2 V=s
           test -s staging_dir/target-mipsel_24kc_musl/usr/include/mac80211-backport/backport/autoconf.h
           make package/kernel/mt76/compile -j2 V=s
-          pkg=$(find bin/packages -type f -name 'kmod-mt76-core*.apk' -print -quit)
+          pkg=$(find bin/targets/ramips/mt7620/packages -type f -name 'kmod-mt76-core*.apk' -print -quit)
           test -n "${pkg}"
           mkdir -p ../mt76-output
           cp "${pkg}" ../mt76-output/
