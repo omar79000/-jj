@@ -1,5 +1,5 @@
 name: Build Phicomm K2 Complete Firmware
-# Revalidate MT76 backport after correcting its unified diff headers.
+# Build trigger: run the corrected MT76 artifact-layout workflow.
 
 on:
   workflow_dispatch:
