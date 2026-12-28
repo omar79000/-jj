@@ -60,7 +60,7 @@ jobs:
       - name: Download patched MT76 core package
         uses: actions/download-artifact@v4
         with:
-          name: Phicomm-K2-MT76-NAPI-backport-package-25.12.6
+          name: Phicomm-K2-MT76-NAPI-backport-module-25.12.6
           path: mt76-output
 
       - name: Overlay patched MT76 core module
