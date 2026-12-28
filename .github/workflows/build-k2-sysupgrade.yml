@@ -66,11 +66,12 @@ jobs:
       - name: Overlay patched MT76 core module
         run: |
           set -euo pipefail
-          pkg=$(find mt76-output -type f -name 'kmod-mt76-core*.apk' -print -quit)
-          test -n "${pkg}"
+          module=$(find mt76-output/lib/modules -type f -name 'mt76.ko*' -print -quit)
+          test -n "${module}"
+          rel="${module#mt76-output/}"
           mkdir -p files
-          tar -xOf "${pkg}" data.tar.gz | tar -xz -C files
-          find files/lib/modules -type f -name 'mt76.ko*' -print -quit | grep -q .
+          install -D "${module}" "files/${rel}"
+          test -s "files/${rel}"
 
       - name: Install and validate Tecsmart Quick Setup payload
         run: |
@@ -248,16 +249,18 @@ jobs:
           make package/kernel/mac80211/compile -j2 V=s
           test -s staging_dir/target-mipsel_24kc_musl/usr/include/mac80211-backport/backport/autoconf.h
           make package/kernel/mt76/compile -j2 V=s
-          pkg=$(find bin/targets/ramips/mt7620/packages -type f -name 'kmod-mt76-core*.apk' -print -quit)
-          test -n "${pkg}"
-          mkdir -p ../mt76-output
-          cp "${pkg}" ../mt76-output/
-          tar -xOf "${pkg}" data.tar.gz | tar -tzf - | grep -E 'mt76\.ko'
+          module=$(find staging_dir/target-mipsel_24kc_musl/root-ramips/lib/modules -type f -name 'mt76.ko*' -print -quit)
+          test -n "${module}"
+          rel="${module#staging_dir/target-mipsel_24kc_musl/root-ramips/}"
+          mkdir -p "../mt76-output/$(dirname "${rel}")"
+          install -D "${module}" "../mt76-output/${rel}"
+          test -s "../mt76-output/${rel}"
+          echo "Exported patched kernel module: ${rel}"
 
-      - name: Upload patched MT76 core package
+      - name: Upload patched MT76 core module
         uses: actions/upload-artifact@v4
         with:
-          name: Phicomm-K2-MT76-NAPI-backport-package-25.12.6
-          path: mt76-output/*.apk
+          name: Phicomm-K2-MT76-NAPI-backport-module-25.12.6
+          path: mt76-output/lib/modules/**
           if-no-files-found: error
           retention-days: 30
