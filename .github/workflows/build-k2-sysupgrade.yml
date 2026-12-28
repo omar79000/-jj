@@ -66,12 +66,17 @@ jobs:
       - name: Overlay patched MT76 core module
         run: |
           set -euo pipefail
-          module=$(find mt76-output/lib/modules -type f -name 'mt76.ko*' -print -quit)
+          module=$(find mt76-output -type f -name 'mt76.ko*' -print -quit)
           test -n "${module}"
-          rel="${module#mt76-output/}"
+          case "${module}" in
+            mt76-output/lib/modules/*) rel="${module#mt76-output/}" ;;
+            mt76-output/*) rel="lib/modules/${module#mt76-output/}" ;;
+            *) echo "Unexpected MT76 artifact path: ${module}" >&2; exit 1 ;;
+          esac
           mkdir -p files
           install -D "${module}" "files/${rel}"
           test -s "files/${rel}"
+          echo "Installed patched MT76 module at files/${rel}"
 
       - name: Install and validate Tecsmart Quick Setup payload
         run: |
@@ -261,6 +266,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Phicomm-K2-MT76-NAPI-backport-module-25.12.6
-          path: mt76-output/lib/modules/**
+          path: mt76-output/**
           if-no-files-found: error
           retention-days: 30
